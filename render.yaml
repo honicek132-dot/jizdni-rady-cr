@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: jizdni-rady-cr
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install --omit=dev
+    startCommand: npm run start:cloud
+    healthCheckPath: /health
+    envVars:
+      - key: CLOUD_MODE
+        value: "1"
+      - key: NODE_VERSION
+        value: "22"
+      - key: ADMIN_PIN
+        sync: false

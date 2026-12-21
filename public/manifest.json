@@ -1,0 +1,23 @@
+{
+  "name": "Jízdní řády ČR – Infotabule & Živá mapa",
+  "short_name": "Jízdní řády ČR",
+  "description": "Kompletní jízdní řády celé ČR (autobusy, MHD, vlaky SŽ), živá infotabule s hlášením, tiskové vývěsky A4 a živá GPS mapa vozidel.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1325",
+  "theme_color": "#0f172a",
+  "lang": "cs",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Živá infotabule", "url": "/tabule" },
+    { "name": "Živá mapa vozidel", "url": "/mapa" },
+    { "name": "Mapa Zlínský kraj", "url": "/mapa?feed=idzk" }
+  ]
+}

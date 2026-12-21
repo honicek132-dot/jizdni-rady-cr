@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050a14" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>Infotabule – Jízdní řády ČR</title>
+  <style>
+    :root {
+      --bg: #050a14;
+      --panel: #0b1324;
+      --panel-2: #101b33;
+      --border: #1e2f52;
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --green: #34d399;
+      --cyan: #38bdf8;
+      --red: #f87171;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Jednotná horní navigace napříč celým webem */
+    .app-nav {
+      background: #070d1b;
+      border-bottom: 1px solid #1e2f52;
+      padding: 6px 14px;
+      z-index: 600;
+    }
+    body.kiosek .app-nav { display: none; }
+    .app-nav-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .app-nav-brand {
+      color: #f8fafc;
+      font-weight: 900;
+      font-size: 0.96rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: -0.01em;
+    }
+    .app-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .app-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: all 0.14s ease;
+    }
+    .app-nav-link:hover {
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .app-nav-link.active {
+      background: #fbbf24;
+      color: #050a14;
+      border-color: #fbbf24;
+    }
+    .app-nav-admin {
+      background: rgba(30, 41, 59, 0.9);
+      border-color: #2b3f66;
+    }
+
+    /* Horní ovládací lišta (skryje se v kiosek/fullscreen režimu) */
+    .ovladani {
+      background: #0f172a;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    body.kiosek .ovladani { display: none; }
+
+    .ovladani-skupina {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid #2b3f66;
+      background: #13203b;
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .btn-active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #050a14;
+    }
+    .btn-active:hover { background: #f59e0b; color: #050a14; }
+
+    .inp-wrap { position: relative; }
+    .inp {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid #2b3f66;
+      background: #091122;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      min-width: 230px;
+      outline: none;
+    }
+    .inp:focus { border-color: var(--amber); }
+    select.inp { min-width: 140px; }
+
+    .suggest {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+      z-index: 99;
+      max-height: 280px;
+      overflow-y: auto;
+      display: none;
+    }
+    .suggest.open { display: block; }
+    .suggest-item {
+      padding: 8px 11px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    .suggest-item:hover { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+
+    /* Hlavní plocha displeje */
+    .displej {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 20px 56px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Hlavička nádražní/vozidlové tabule */
+    .tabule-hlava {
+      background: linear-gradient(90deg, #0c1a38 0%, #10244d 100%);
+      border: 1.5px solid #223b6e;
+      border-radius: 14px;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .tabule-nazev {
+      font-size: clamp(1.35rem, 2.8vw, 2.2rem);
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .tabule-podtitul {
+      font-size: 0.9rem;
+      color: #93c5fd;
+      margin-top: 3px;
+      font-weight: 600;
+    }
+    .hodiny-box {
+      text-align: right;
+      font-family: ui-monospace, Consolas, 'Courier New', monospace;
+    }
+    .hodiny-cas {
+      font-size: clamp(1.8rem, 3.4vw, 2.7rem);
+      font-weight: 900;
+      color: var(--amber);
+      line-height: 1;
+      text-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
+    }
+    .hodiny-datum {
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    /* Zastávková / nádražní LED tabulka */
+    .led-ram {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      flex: 1;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+    }
+    .led-col-head {
+      display: grid;
+      grid-template-columns: 92px 108px 115px 1fr 220px;
+      gap: 12px;
+      padding: 10px 18px;
+      background: #0d1830;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #93c5fd;
+    }
+    .led-row {
+      display: grid;
+      grid-template-columns: 92px 108px 115px 1fr 220px;
+      gap: 12px;
+      align-items: center;
+      padding: 11px 18px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .led-row:nth-child(even) { background: rgba(255, 255, 255, 0.018); }
+    .led-row:hover { background: rgba(56, 189, 248, 0.12); }
+
+    @media (max-width: 860px) {
+      .led-col-head, .led-row { grid-template-columns: 74px 86px 96px 1fr; }
+      .led-col-head .col-dop, .led-row .col-dop { display: none; }
+    }
+
+    .linka-badge {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-width: 68px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-weight: 900;
+      font-size: 1.05rem;
+      font-family: ui-monospace, Consolas, monospace;
+      color: #ffffff;
+    }
+    .druh-autobusy { background: #1d4ed8; }
+    .druh-trolejbusy { background: #15803d; }
+    .druh-tramvaje { background: #b91c1c; }
+    .druh-vlaky { background: #7e22ce; }
+    .druh-ostatni { background: #0f766e; }
+
+    .cas-led {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 1.28rem;
+      font-weight: 900;
+      color: var(--amber);
+      text-shadow: 0 0 10px rgba(251, 191, 36, 0.28);
+    }
+    .odpocet-pill {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.88rem;
+      font-weight: 800;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .odpocet-pill.brzy {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+    .odpocet-pill.ted {
+      background: rgba(248, 113, 113, 0.22);
+      color: #fca5a5;
+      border-color: var(--red);
+      animation: blik 1.1s infinite;
+    }
+    @keyframes blik {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .smer-text {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .zast-detail {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Vozidlový LCD teploměr linky */
+    .teplomer-wrap {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 14px;
+      flex: 1;
+    }
+    @media (max-width: 960px) {
+      .teplomer-wrap { grid-template-columns: 1fr; }
+    }
+    .teplomer-karta {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      overflow-y: auto;
+    }
+    .teplomer-seznam {
+      position: relative;
+      padding-left: 34px;
+      margin-top: 10px;
+    }
+    .teplomer-seznam::before {
+      content: '';
+      position: absolute;
+      left: 11px;
+      top: 12px;
+      bottom: 12px;
+      width: 5px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--amber) 0%, var(--cyan) 100%);
+    }
+    .teplomer-zast {
+      position: relative;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .teplomer-zast::before {
+      content: '';
+      position: absolute;
+      left: -29px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #0b1324;
+      border: 3.5px solid var(--cyan);
+    }
+    .teplomer-zast.prvni::before,
+    .teplomer-zast.posledni::before {
+      width: 19px;
+      height: 19px;
+      left: -31px;
+      border-color: var(--amber);
+      background: var(--amber);
+    }
+    .teplomer-zast-nazev {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .teplomer-casy {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .teplomer-cas {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--amber);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .teplomer-cas.nejblizsi {
+      background: var(--amber);
+      color: #050a14;
+    }
+
+    /* Spodní běžící informační lišta (ticker) */
+    .ticker-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 38px;
+      background: #0a1428;
+      border-top: 1.5px solid #223b6e;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      z-index: 60;
+    }
+    .ticker-stitek {
+      background: var(--amber);
+      color: #050a14;
+      font-weight: 900;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0 14px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    .ticker-track {
+      white-space: nowrap;
+      padding-left: 100%;
+      display: inline-block;
+      color: #e2e8f0;
+      font-size: 0.86rem;
+      font-weight: 600;
+      animation: tickerMove 42s linear infinite;
+    }
+    @keyframes tickerMove {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    .kiosek-exit {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 120;
+      display: none;
+      opacity: 0.35;
+    }
+    .kiosek-exit:hover { opacity: 1; }
+    body.kiosek .kiosek-exit { display: inline-flex; }
+    body.kiosek .sub-bar { display: none !important; }
+
+    .sub-bar {
+      background: rgba(11, 22, 46, 0.92);
+      border-bottom: 1px solid #1e3a6d;
+      padding: 7px 14px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+    .sub-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .chip-mini {
+      background: #132549;
+      color: #cbd5e1;
+      border: 1px solid #28447b;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .chip-mini:hover { background: #1e3a70; color: #fff; }
+    .chip-mini.active { background: var(--amber); color: #050a14; border-color: var(--amber); }
+    .chip-mini .del-x { opacity: 0.65; margin-left: 2px; font-weight: 900; }
+    .chip-mini .del-x:hover { opacity: 1; color: var(--red); }
+
+    .led-row.nejede-row {
+      opacity: 0.48;
+      background: rgba(239, 68, 68, 0.06);
+    }
+    .nejede-badge {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .spoj-nejede {
+      opacity: 0.5;
+      border-color: rgba(239, 68, 68, 0.5) !important;
+      text-decoration: line-through;
+    }
+
+    .prazdny { padding: 28px; text-align: center; color: var(--muted); font-size: 0.96rem; }
+  </style>
+</head>
+<body>
+  <button type="button" class="btn kiosek-exit" onclick="prepniKiosek()">✕ Ukončit celou obrazovku</button>
+
+  <nav class="app-nav" aria-label="Hlavní navigace">
+    <div class="app-nav-inner">
+      <a class="app-nav-brand" href="/">🚌 Jízdní řády ČR</a>
+      <div class="app-nav-links">
+        <a class="app-nav-link" id="nav-jr" href="/">🚌 Jízdní řády</a>
+        <a class="app-nav-link active" id="nav-tabule" href="/tabule">📺 Infotabule</a>
+        <a class="app-nav-link" id="nav-mapa" href="/mapa">🛰️ Živá mapa</a>
+        <a class="app-nav-link" id="nav-vyluky" href="/vyluky">⚠️ Výluky</a>
+        <a class="app-nav-link" id="nav-vyveska" href="/vyveska">🖨️ Vývěska A4</a>
+      </div>
+      <a class="app-nav-link app-nav-admin" id="nav-admin" href="/admin">🛠️ Admin</a>
+    </div>
+  </nav>
+
+  <div class="ovladani">
+    <div class="ovladani-skupina">
+      <button type="button" class="btn btn-active" id="btn-mod-zastavka" onclick="prepniMod('zastavka')">🚉 Zastávková / nádražní tabule</button>
+      <button type="button" class="btn" id="btn-mod-vozidlo" onclick="prepniMod('vozidlo')">🚌 Vozidlová LCD (teploměr linky)</button>
+    </div>
+
+    <div class="ovladani-skupina" id="ovl-zastavka">
+      <div class="inp-wrap">
+        <input id="inp-zastavka" class="inp" type="text" autocomplete="off" placeholder="Zastávka / město (např. Zlín, Brno, Praha…)" />
+        <div id="sug-zastavka" class="suggest"></div>
+      </div>
+      <select id="sel-druh" class="inp" onchange="nactiZastavkovouTabuli()">
+        <option value="">Všechny druhy</option>
+        <option value="mhd">🏙️ Jen MHD</option>
+        <option value="vlaky">🚆 Jen vlaky</option>
+        <option value="autobusy">🚌 Jen autobusy</option>
+        <option value="trolejbusy">🚎 Jen trolejbusy</option>
+        <option value="tramvaje">🚋 Jen tramvaje</option>
+      </select>
+      <button type="button" class="btn btn-active" onclick="nactiZastavkovouTabuli()">↻ Načíst</button>
+      <button type="button" class="btn" id="btn-fav-zast" onclick="prepniOblibenouZastavku()" title="Uložit zastávku do oblíbených">☆ Oblíbená</button>
+    </div>
+
+    <div class="ovladani-skupina" id="ovl-vozidlo" style="display:none;">
+      <div class="inp-wrap">
+        <input id="inp-linka" class="inp" type="text" autocomplete="off" placeholder="Číslo linky nebo trasa (např. 000032, S1, 100…)" />
+        <div id="sug-linka" class="suggest"></div>
+      </div>
+      <button type="button" class="btn btn-active" onclick="hledejALoadujLinku()">🚌 Zobrazit teploměr</button>
+      <button type="button" class="btn" id="btn-fav-linka" onclick="prepniOblibenouLinku()" title="Uložit linku do oblíbených">☆ Oblíbená</button>
+    </div>
+
+    <div class="ovladani-skupina">
+      <button type="button" class="btn" id="btn-hlas" onclick="prepniHlaseni()" title="Zapnout/vypnout automatické české hlasové hlášení odjezdů">🔇 Hlášení: VYP</button>
+      <button type="button" class="btn" onclick="zahlasAktualni()" title="Zahlásit kompletní hlášení (nejbližší odjezdy nebo celý vybraný spoj vč. všech zastávek a omezení)">📢 Zahlásit vše</button>
+      <button type="button" class="btn" onclick="zastavHlaseni()" title="Zastavit probíhající hlášení">⏹ Stop</button>
+      <button type="button" class="btn" onclick="prepniKiosek()" title="Zobrazit jako čistou infotabuli přes celou obrazovku">⛶ Celá obrazovka</button>
+    </div>
+  </div>
+
+  <!-- Lišta 2: Chytrý kalendář ("Jede tento den?") + Oblíbené zastávky a linky -->
+  <div class="sub-bar">
+    <div class="sub-group">
+      <span style="color:var(--cyan);font-weight:800;">📅 Den jízdy:</span>
+      <input id="inp-datum" class="inp" type="date" style="min-width:138px;padding:4px 8px;font-size:0.8rem;" onchange="zmenDatum(this.value)" />
+      <button type="button" class="chip-mini" onclick="nastavRychleDatum(0)">Dnes</button>
+      <button type="button" class="chip-mini" onclick="nastavRychleDatum(1)">Zítra</button>
+      <button type="button" class="chip-mini" onclick="nastavPevneDatum(24, 12)">24.12.</button>
+      <button type="button" class="chip-mini" onclick="nastavPevneDatum(25, 12)">25.12.</button>
+      <button type="button" class="chip-mini" onclick="nastavPevneDatum(31, 12)">31.12.</button>
+      <button type="button" class="chip-mini" onclick="nastavPevneDatum(1, 1)">1.1.</button>
+      <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#e2e8f0;font-weight:700;margin-left:4px;">
+        <input id="chk-jen-jede" type="checkbox" checked onchange="zmenFiltrJede()" />
+        <span>✅ Jen co jedou</span>
+      </label>
+      <span id="den-typ-badge" style="color:var(--amber);font-weight:800;margin-left:4px;"></span>
+    </div>
+    <div class="sub-group" id="oblibene-bar">
+      <span style="color:var(--muted);">⭐ Oblíbené: zatím prázdné (klikni na ☆)</span>
+    </div>
+  </div>
+
+  <div class="displej">
+    <div class="tabule-hlava">
+      <div>
+        <div class="tabule-nazev" id="hlava-nazev">🚉 INFOTABULE – VYBERTE ZASTÁVKU NEBO LINKU</div>
+        <div class="tabule-podtitul" id="hlava-podtitul">Automatická aktualizace každou minutu • Data z přečtených JŘ celé ČR</div>
+      </div>
+      <div class="hodiny-box">
+        <div class="hodiny-cas" id="hodiny-cas">--:--:--</div>
+        <div class="hodiny-datum" id="hodiny-datum">—</div>
+      </div>
+    </div>
+
+    <!-- Režim 1: Zastávková tabule -->
+    <div id="view-zastavka" class="led-ram">
+      <div class="led-col-head">
+        <div>Linka</div>
+        <div>Odjezd</div>
+        <div>Zbývá</div>
+        <div>Směr / Trasa</div>
+        <div class="col-dop">Dopravce</div>
+      </div>
+      <div id="led-telo">
+        <div class="prazdny">Načítám odjezdy…</div>
+      </div>
+    </div>
+
+    <!-- Režim 2: Vozidlový LCD teploměr linky -->
+    <div id="view-vozidlo" class="teplomer-wrap" style="display:none;">
+      <div class="teplomer-karta">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="color:var(--amber);font-size:0.95rem;text-transform:uppercase;letter-spacing:0.06em;">Průběh trasy a časy odjezdů</strong>
+          <span id="teplomer-pocet" style="font-size:0.82rem;color:var(--muted);">—</span>
+        </div>
+        <div id="teplomer-obsah" class="prazdny">Vyber linku nahoře nebo klikni na libovolný spoj na zastávkové tabuli.</div>
+      </div>
+
+      <div class="teplomer-karta">
+        <strong style="color:var(--cyan);font-size:0.9rem;text-transform:uppercase;letter-spacing:0.06em;">Informace o spoji</strong>
+        <div id="vozidlo-info" style="margin-top:10px;font-size:0.86rem;line-height:1.6;color:#cbd5e1;">
+          Zadej číslo linky (např. <strong>000032</strong>, <strong>100</strong>, <strong>k001</strong>) a zobrazí se palubní LCD displej se všemi zastávkami a nejbližšími časy.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ticker-bar">
+    <div class="ticker-stitek">📢 AKTUÁLNÍ INFO</div>
+    <div class="ticker-track" id="ticker-text">Vítejte v živé infotabuli Jízdních řádů ČR • Připraveny autobusy, MHD všech měst, vlaky Správy železnic i lanovky • Kliknutím na jakýkoliv spoj otevřete jeho vozidlový teploměr zastávek…</div>
+  </div>
+
+  <script>
+    const STATE = {
+      mod: 'zastavka',
+      zastavka: 'Zlín',
+      druh: '',
+      kodLinky: '',
+      datum: '',
+      jenJede: true,
+      hlaseniZap: false,
+      zahlaseneKlice: new Set(),
+      posledniOdjezdy: [],
+      refreshTimer: null
+    };
+
+    const LS_FAV_ZAST = 'jr_oblibene_zastavky';
+    const LS_FAV_LINKY = 'jr_oblibene_linky';
+
+    function formatIsoLocal(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function parsujDatumLocal(iso) {
+      const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12, 0, 0) : new Date();
+    }
+
+    function jeSvatekCz(date) {
+      const d = date.getDate(), m = date.getMonth() + 1, y = date.getFullYear();
+      const pevne = [[1,1],[1,5],[8,5],[5,7],[6,7],[28,9],[28,10],[17,11],[24,12],[25,12],[26,12]];
+      if (pevne.some(([sd, sm]) => sd === d && sm === m)) return true;
+      const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4;
+      const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - dd - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7, mm = Math.floor((a + 11 * h + 22 * l) / 451);
+      const em = Math.floor((h + l - 7 * mm + 114) / 31), ed = ((h + l - 7 * mm + 114) % 31) + 1;
+      const velNe = new Date(y, em - 1, ed);
+      const velPa = new Date(y, velNe.getMonth(), velNe.getDate() - 2);
+      const velPo = new Date(y, velNe.getMonth(), velNe.getDate() + 1);
+      return (d === velPa.getDate() && m === velPa.getMonth() + 1) || (d === velPo.getDate() && m === velPo.getMonth() + 1);
+    }
+
+    function popisDneCz(date) {
+      const dny = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
+      const sv = jeSvatekCz(date);
+      const dow = date.getDay();
+      return {
+        denText: `${dny[dow]} ${date.getDate()}.${date.getMonth() + 1}.${date.getFullYear()}`,
+        jePracovni: !sv && dow >= 1 && dow <= 5,
+        jeSobota: !sv && dow === 6,
+        jeNedeleNeboSvatek: sv || dow === 0,
+        typText: sv ? 'státní svátek (+)' : (dow === 0 ? 'neděle (+)' : (dow === 6 ? 'sobota (6)' : 'pracovní den (X)'))
+      };
+    }
+
+    function datumVTextuCz(date, text) {
+      const d = date.getDate(), m = date.getMonth() + 1, y = date.getFullYear(), y2 = y % 100;
+      const t = String(text || '');
+      const reRange = /\b(\d{1,2})\.\s*[–-]\s*(\d{1,2})\.(\d{1,2})\.(?:(\d{2,4}))?\b/g;
+      let rm;
+      while ((rm = reRange.exec(t)) !== null) {
+        const yy = rm[4] ? Number(rm[4]) : null;
+        if (Number(rm[3]) === m && d >= Number(rm[1]) && d <= Number(rm[2]) && (yy === null || yy === y || yy === y2)) return true;
+      }
+      const reSingle = /\b(\d{1,2})\.(\d{1,2})\.(?:(\d{2,4}))?\b/g;
+      while ((rm = reSingle.exec(t)) !== null) {
+        const yy = rm[3] ? Number(rm[3]) : null;
+        if (Number(rm[1]) === d && Number(rm[2]) === m && (yy === null || yy === y || yy === y2)) return true;
+      }
+      return false;
+    }
+
+    function jedeSpojVDen(date, kody, mapa) {
+      const info = popisDneCz(date);
+      const list = Array.isArray(kody) ? kody : [];
+      let maDenni = false, splnil = false;
+      for (const rk of list) {
+        const k = String(rk || '').replace(/H$/i, '');
+        if (/^[X6+]+$/.test(k)) {
+          maDenni = true;
+          if (k.includes('X') && info.jePracovni) splnil = true;
+          if (k.includes('6') && info.jeSobota) splnil = true;
+          if (k.includes('+') && info.jeNedeleNeboSvatek) splnil = true;
+        }
+      }
+      if (maDenni && !splnil) return { jede: false, duvod: `Nejede (${info.typText})` };
+      for (const k of list) {
+        const txt = (mapa && mapa[k]) || '';
+        if (!txt) continue;
+        const mN = txt.match(/nejede\s+([^;]+)/i);
+        if (mN && datumVTextuCz(date, mN[1])) return { jede: false, duvod: `Nejede: ${txt}` };
+        const mJ = txt.match(/^jede\s+((?:jen\s+|pouze\s+)?\d{1,2}\..+)$/i);
+        if (mJ && !datumVTextuCz(date, mJ[1])) return { jede: false, duvod: `Jede jen: ${txt}` };
+      }
+      return { jede: true, duvod: '' };
+    }
+
+    // ---- Oblíbené zastávky a linky (sdíleno s Index.html přes localStorage) ----
+    function nactiFav(key) {
+      try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+    }
+    function ulozFav(key, arr) {
+      try { localStorage.setItem(key, JSON.stringify(arr.slice(0, 12))); } catch {}
+    }
+
+    function vykresliOblibeneBar() {
+      const zList = nactiFav(LS_FAV_ZAST);
+      const lList = nactiFav(LS_FAV_LINKY);
+      const bar = document.getElementById('oblibene-bar');
+      const aktZ = (STATE.zastavka || '').trim();
+      const btnZ = document.getElementById('btn-fav-zast');
+      if (btnZ) btnZ.textContent = zList.includes(aktZ) ? '⭐ Uloženo' : '☆ Oblíbená';
+      const btnL = document.getElementById('btn-fav-linka');
+      if (btnL) btnL.textContent = lList.some(x => x.kod === STATE.kodLinky) ? '⭐ Uloženo' : '☆ Oblíbená';
+
+      if (!zList.length && !lList.length) {
+        bar.innerHTML = '<span style="color:var(--muted);">⭐ Oblíbené: ulož si zastávku nebo linku hvězdičkou ☆</span>';
+        return;
+      }
+      bar.innerHTML = '<span style="color:var(--amber);font-weight:800;">⭐ Moje:</span>' +
+        zList.map(z => `<span class="chip-mini ${STATE.mod === 'zastavka' && STATE.zastavka === z ? 'active' : ''}" onclick="skocNaZastavku('${esc(z)}')">📍 ${esc(z)} <span class="del-x" onclick="event.stopPropagation();smazFavZast('${esc(z)}')">×</span></span>`).join('') +
+        lList.map(l => `<span class="chip-mini ${STATE.mod === 'vozidlo' && STATE.kodLinky === l.kod ? 'active' : ''}" onclick="otevriVozidlovouTabuli('${esc(l.kod)}')">🚌 ${esc(l.label || l.kod)} <span class="del-x" onclick="event.stopPropagation();smazFavLinku('${esc(l.kod)}')">×</span></span>`).join('');
+    }
+
+    function prepniOblibenouZastavku() {
+      const z = (document.getElementById('inp-zastavka').value || STATE.zastavka || '').trim();
+      if (!z) return;
+      let list = nactiFav(LS_FAV_ZAST);
+      list = list.includes(z) ? list.filter(x => x !== z) : [z, ...list];
+      ulozFav(LS_FAV_ZAST, list);
+      vykresliOblibeneBar();
+    }
+    function smazFavZast(z) {
+      ulozFav(LS_FAV_ZAST, nactiFav(LS_FAV_ZAST).filter(x => x !== z));
+      vykresliOblibeneBar();
+    }
+    function prepniOblibenouLinku() {
+      const kod = STATE.kodLinky;
+      if (!kod) return;
+      const d = STATE.aktualniDetail;
+      const label = d ? `${d.linka}` : kod;
+      let list = nactiFav(LS_FAV_LINKY);
+      list = list.some(x => x.kod === kod) ? list.filter(x => x.kod !== kod) : [{ kod, label, trasa: d ? d.trasa : '' }, ...list];
+      ulozFav(LS_FAV_LINKY, list);
+      vykresliOblibeneBar();
+    }
+    function smazFavLinku(kod) {
+      ulozFav(LS_FAV_LINKY, nactiFav(LS_FAV_LINKY).filter(x => x.kod !== kod));
+      vykresliOblibeneBar();
+    }
+
+    // ---- Kalendářové ovládání ----
+    function aktualizujBadgeDne() {
+      const d = parsujDatumLocal(STATE.datum);
+      const info = popisDneCz(d);
+      const el = document.getElementById('den-typ-badge');
+      if (el) el.textContent = `${info.denText} • ${info.typText}`;
+    }
+    function zmenDatum(iso) {
+      STATE.datum = iso || formatIsoLocal(new Date());
+      document.getElementById('inp-datum').value = STATE.datum;
+      aktualizujBadgeDne();
+      if (STATE.mod === 'zastavka') nactiZastavkovouTabuli();
+      else if (STATE.aktualniPdf && Array.isArray(STATE.aktualniPdf.spoje)) vykresliSystematickyTeplomer();
+    }
+    function nastavRychleDatum(offsetDni) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDni);
+      zmenDatum(formatIsoLocal(d));
+    }
+    function nastavPevneDatum(den, mesic) {
+      const ted = new Date();
+      let rok = ted.getFullYear();
+      if (mesic < (ted.getMonth() + 1) - 1) rok++;
+      zmenDatum(`${rok}-${String(mesic).padStart(2, '0')}-${String(den).padStart(2, '0')}`);
+    }
+    function zmenFiltrJede() {
+      STATE.jenJede = Boolean(document.getElementById('chk-jen-jede').checked);
+      if (STATE.mod === 'zastavka') nactiZastavkovouTabuli();
+      else if (STATE.aktualniPdf && Array.isArray(STATE.aktualniPdf.spoje)) vykresliSystematickyTeplomer();
+    }
+
+    // ---- Hlasové hlášení (nádražní gong + český hlas cs-CZ) ----
+    function prehrajGong() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const notes = [659.25, 523.25, 392.0]; // E5 -> C5 -> G4
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const t0 = ctx.currentTime + idx * 0.22;
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.45);
+        });
+      } catch {}
+    }
+
+    function ocistiTextProHlas(s) {
+      return String(s || '')
+        .replace(/,,/g, ', ')
+        .replace(/\bÚAN\b/g, 'ústřední autobusové nádraží')
+        .replace(/\baut\.\s*nádr\.?/gi, 'autobusové nádraží')
+        .replace(/\bhl\.\s*n\.?/gi, 'hlavní nádraží')
+        .replace(/\btř\./gi, 'třída ')
+        .replace(/\bnám\./gi, 'náměstí ')
+        .replace(/\bkřiž\./gi, 'křižovatka ')
+        .replace(/\bHbf\b/g, 'hlavní nádraží')
+        .replace(/\bCLO\b/g, 'hraniční přechod')
+        .replace(/\bZOLL\b/g, 'hraniční přechod')
+        .replace(/\bMHD\b/g, 'městská hromadná doprava')
+        .replace(/\bWC\b/g, 'veřejné toalety')
+        .replace(/[🚇♿🍽📍🚌🚆🚎🚋🚡⚠❌✅➡⬅]/g, '')
+        .replace(/→/g, ' směrem do ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function zastavHlaseni() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    // Říká dlouhé hlášení po větách (Chrome umí delší text utnout po ~15 s, takhle přečte spolehlivě 100 % všeho!)
+    function rekniCesky(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      prehrajGong();
+      const vety = String(text)
+        .split(/(?<=[.!?])\s+/)
+        .map(v => ocistiTextProHlas(v))
+        .filter(Boolean);
+
+      setTimeout(() => {
+        try {
+          window.speechSynthesis.cancel();
+          const voices = window.speechSynthesis.getVoices();
+          const cz = voices.find(v => /^cs/i.test(v.lang));
+          vety.forEach(veta => {
+            const u = new SpeechSynthesisUtterance(veta);
+            u.lang = 'cs-CZ';
+            u.rate = 0.96;
+            if (cz) u.voice = cz;
+            window.speechSynthesis.speak(u);
+          });
+        } catch {}
+      }, 650);
+    }
+
+    function formatCasProHlas(cas) {
+      const m = String(cas || '').match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return cas;
+      const h = Number(m[1]);
+      const min = Number(m[2]);
+      const hSlovo = h === 1 ? 'hodinu' : (h >= 2 && h <= 4 ? 'hodiny' : 'hodin');
+      const mSlovo = min === 1 ? 'minutu' : (min >= 2 && min <= 4 ? 'minuty' : 'minut');
+      return min === 0 ? `${h} ${hSlovo} přesně` : `${h} ${hSlovo} ${min} ${mSlovo}`;
+    }
+
+    function formatDruhProHlas(typ) {
+      if (typ === 'vlaky') return 'Vlak';
+      if (typ === 'trolejbusy') return 'Trolejbusová linka';
+      if (typ === 'tramvaje') return 'Tramvajová linka';
+      if (typ === 'ostatni') return 'Spoj';
+      return 'Autobusová linka';
+    }
+
+    function sestavPlneHlaseniOdjezdu(o) {
+      const druh = formatDruhProHlas(o.typ);
+      const spojCast = o.spoj ? `, ${o.typ === 'vlaky' ? 'vlak' : 'spoj číslo'} ${o.spoj}` : '';
+      const dopCast = o.dopravcePdf ? `, dopravce ${o.dopravcePdf}` : '';
+      const odkudCast = o.odkud ? `, přijíždějící ze zastávky ${o.odkud}` : '';
+      const cil = o.kam || (o.trasa || '').replace(/^→\s*/, '');
+      const smerCast = cil ? `, ve směru ${cil}` : '';
+      const presCast = o.pres ? `, přes zastávky ${o.pres.replace(/→/g, ', ')}` : '';
+      const prCast = o.prijezd
+        ? ` Příjezd do zastávky ${STATE.zastavka} je v ${formatCasProHlas(o.prijezd)}${o.cekaniMin > 0 ? `, čekání ${o.cekaniMin} minut` : ''}.`
+        : '';
+      const odpocetCast = o.jedeDnes === false
+        ? ` Upozornění: tento spoj vybraný den nejede! ${o.stavJizdyDuvod || ''}.`
+        : (o.zitra
+          ? ` Odjezd je zítra v ${formatCasProHlas(o.cas)}.`
+          : ` Odjezd je v ${formatCasProHlas(o.cas)}, tedy ${o.zaMinut <= 0 ? 'právě teď' : (o.zaMinut < 60 ? `za ${o.zaMinut} minut` : `za ${Math.floor(o.zaMinut / 60)} hodin a ${o.zaMinut % 60} minut`)}.`);
+      const zpozCast = (typeof o.zpozdeniMin === 'number')
+        ? (o.zpozdeniMin >= 2 ? ` Pozor, spoj má aktuální zpoždění ${o.zpozdeniMin} minut.` : (o.zpozdeniMin === 1 ? ' Spoj má aktuální zpoždění 1 minutu.' : ' Spoj jede včas.'))
+        : '';
+      const poznCast = o.poznamkyText ? ` Provozní poznámka: ${o.poznamkyText}.` : '';
+      return `${druh} ${o.linka}${spojCast}${dopCast}${odkudCast}${smerCast}${presCast}.${prCast}${odpocetCast}${zpozCast}${poznCast}`;
+    }
+
+    function zahlasRadekOdjezdu(idx) {
+      const o = (STATE.posledniOdjezdy || [])[idx];
+      if (!o) return;
+      rekniCesky(`Pozor, hlášení pro cestující. ${sestavPlneHlaseniOdjezdu(o)}`);
+    }
+
+    function prepniHlaseni() {
+      STATE.hlaseniZap = !STATE.hlaseniZap;
+      const btn = document.getElementById('btn-hlas');
+      btn.textContent = STATE.hlaseniZap ? '🔊 Hlášení: ZAP' : '🔇 Hlášení: VYP';
+      btn.classList.toggle('btn-active', STATE.hlaseniZap);
+      if (STATE.hlaseniZap) zahlasAktualni();
+      else zastavHlaseni();
+    }
+
+    function zahlasAktualni() {
+      if (STATE.mod === 'zastavka') {
+        const jedouci = (STATE.posledniOdjezdy || []).filter(o => o.jedeDnes !== false).slice(0, 3);
+        const denInfo = popisDneCz(parsujDatumLocal(STATE.datum));
+        if (!jedouci.length) {
+          return rekniCesky(`Hlášení ze zastávky ${STATE.zastavka}. Pro den ${denInfo.denText}, ${denInfo.typText}, nyní není žádný jedoucí odjezd.`);
+        }
+        const uvod = `Pozor, hlášení odjezdů ze zastávky ${STATE.zastavka}, ${denInfo.denText}, ${denInfo.typText}. Nejbližší spoje: `;
+        const tela = jedouci.map((o, i) => `${i + 1}. ${sestavPlneHlaseniOdjezdu(o)}`).join(' ');
+        rekniCesky(uvod + tela);
+      } else if (STATE.aktualniPdf && Array.isArray(STATE.aktualniPdf.spoje)) {
+        const pdf = STATE.aktualniPdf;
+        const d = STATE.aktualniDetail;
+        const targetDate = parsujDatumLocal(STATE.datum);
+        const mapaPozn = pdf.poznamkyMapa || {};
+        const vsechny = pdf.spoje.filter(s => s.smer === STATE.vybranySmer);
+        const list = STATE.jenJede ? vsechny.filter(sp => jedeSpojVDen(targetDate, sp.poznamky, mapaPozn).jede) : vsechny;
+        const vyber = list.length ? list : vsechny;
+        const sp = vyber[STATE.vybranySpojIdx] || vyber[0];
+        if (!sp) return;
+
+        const stav = jedeSpojVDen(targetDate, sp.poznamky, mapaPozn);
+        const druh = formatDruhProHlas(d.typ);
+        const casti = [
+          `Vítáme vás v hlášení spoje. ${druh} ${d.linka}, spoj číslo ${sp.spoj}, dopravce ${d.dopravcePdf}.`,
+          `Trasa spoje: ${sp.smerNazev}.`,
+          `Odjezd z výchozí zastávky v ${formatCasProHlas(sp.odjezdPrvni)}, příjezd do cílové zastávky v ${formatCasProHlas(sp.prijezdPosledni)}.`,
+          stav.jede
+            ? `Vybraný den ${popisDneCz(targetDate).denText} tento spoj jede.`
+            : `Pozor, vybraný den ${popisDneCz(targetDate).denText} tento spoj nejede! ${stav.duvod}.`
+        ];
+
+        // Všechny zastávky po trase (u velmi dlouhých linek až 15 zastávek, u kratších všechny!)
+        casti.push('Přehled všech zastávek na trase:');
+        sp.zastavky.slice(0, 18).forEach((z, idx) => {
+          let casTxt = '';
+          if (z.prijezd && z.odjezd && z.prijezd !== z.odjezd) {
+            const [h1, m1] = z.prijezd.split(':').map(Number);
+            const [h2, m2] = z.odjezd.split(':').map(Number);
+            const stani = (h2 * 60 + m2) - (h1 * 60 + m1);
+            casTxt = `příjezd ${formatCasProHlas(z.prijezd)}, odjezd ${formatCasProHlas(z.odjezd)}${stani > 0 && stani <= 180 ? `, stojí ${stani} minut` : ''}`;
+          } else if (z.odjezd) {
+            casTxt = `${idx === 0 ? 'odjezd ' : ''}${formatCasProHlas(z.odjezd)}`;
+          } else if (z.prijezd) {
+            casTxt = `příjezd ${formatCasProHlas(z.prijezd)}`;
+          }
+          const symTxt = Array.isArray(z.symboly) && z.symboly.length ? `. Info: ${z.symboly.join(', ')}` : '';
+          casti.push(`${idx + 1}. ${z.nazev}, ${casTxt}${symTxt}.`);
+        });
+        if (sp.zastavky.length > 18) {
+          const posl = sp.zastavky[sp.zastavky.length - 1];
+          casti.push(`A dále až do konečné zastávky ${posl.nazev}, příjezd ${formatCasProHlas(posl.prijezd || posl.odjezd)}.`);
+        }
+
+        // Provozní poznámky spoje
+        const poznTexty = (sp.poznamky || []).map(k => mapaPozn[k] ? `Poznámka ${k}: ${mapaPozn[k]}` : '').filter(Boolean);
+        if (poznTexty.length) casti.push(`Omezení spoje: ${poznTexty.join('. ')}.`);
+
+        // Přepravní podmínky a platnost
+        if (pdf.platnostText) casti.push(`Platnost jízdního řádu: ${pdf.platnostText}.`);
+        if (Array.isArray(pdf.podminky) && pdf.podminky.length) {
+          casti.push(`Přepravní podmínky: ${pdf.podminky.slice(0, 2).join(' ')}`);
+        }
+
+        rekniCesky(casti.join(' '));
+      }
+    }
+
+    function zahlasZastavkuPodleIndexu(zIdx) {
+      const pdf = STATE.aktualniPdf;
+      const d = STATE.aktualniDetail;
+      if (!pdf || !Array.isArray(pdf.spoje)) return;
+      const targetDate = parsujDatumLocal(STATE.datum);
+      const mapaPozn = pdf.poznamkyMapa || {};
+      const vsechny = pdf.spoje.filter(s => s.smer === STATE.vybranySmer);
+      const list = STATE.jenJede ? vsechny.filter(sp => jedeSpojVDen(targetDate, sp.poznamky, mapaPozn).jede) : vsechny;
+      const vyber = list.length ? list : vsechny;
+      const sp = vyber[STATE.vybranySpojIdx] || vyber[0];
+      if (!sp || !sp.zastavky[zIdx]) return;
+
+      const z = sp.zastavky[zIdx];
+      const dalsi = sp.zastavky[zIdx + 1];
+      const cil = sp.zastavky[sp.zastavky.length - 1];
+      const casti = [
+        `${formatDruhProHlas(d.typ)} ${d.linka}, spoj číslo ${sp.spoj}, směr ${cil.nazev}.`,
+        `${zIdx === sp.zastavky.length - 1 ? 'Konečná zastávka' : `Zastávka číslo ${zIdx + 1} z ${sp.zastavky.length}`}: ${z.nazev}.`
+      ];
+      if (z.prijezd && z.odjezd && z.prijezd !== z.odjezd) {
+        const [h1, m1] = z.prijezd.split(':').map(Number);
+        const [h2, m2] = z.odjezd.split(':').map(Number);
+        const stani = (h2 * 60 + m2) - (h1 * 60 + m1);
+        casti.push(`Příjezd v ${formatCasProHlas(z.prijezd)}, odjezd v ${formatCasProHlas(z.odjezd)}${stani > 0 && stani <= 180 ? `, doba stání ${stani} minut` : ''}.`);
+      } else if (z.odjezd) {
+        casti.push(`Odjezd v ${formatCasProHlas(z.odjezd)}.`);
+      } else if (z.prijezd) {
+        casti.push(`Příjezd v ${formatCasProHlas(z.prijezd)}.`);
+      }
+      if (Array.isArray(z.symboly) && z.symboly.length) {
+        casti.push(`Informace k zastávce: ${z.symboly.join(', ')}.`);
+      }
+      if (dalsi) {
+        casti.push(`Příští zastávka: ${dalsi.nazev}, v ${formatCasProHlas(dalsi.prijezd || dalsi.odjezd)}.`);
+      } else {
+        casti.push('Prosíme, vystupte.');
+      }
+      rekniCesky(casti.join(' '));
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function aktualizujHodiny() {
+      const ted = new Date();
+      document.getElementById('hodiny-cas').textContent = ted.toLocaleTimeString('cs-CZ');
+      document.getElementById('hodiny-datum').textContent = ted.toLocaleDateString('cs-CZ', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+    }
+
+    function formatOdpocet(min, zitra) {
+      if (min <= 0) return '< 1 min';
+      if (min < 60) return `za ${min} min`;
+      const h = Math.floor(min / 60);
+      const m = min % 60;
+      return `${zitra ? 'zítra ' : ''}${h}h ${m}m`;
+    }
+
+    function aktualizujNavOdkazy() {
+      const navJr = document.getElementById('nav-jr');
+      const navMapa = document.getElementById('nav-mapa');
+      const navVyv = document.getElementById('nav-vyveska');
+      const kod = STATE.kodLinky || '';
+      const zast = STATE.zastavka || '';
+      if (navJr) {
+        navJr.href = kod ? `/?kod=${encodeURIComponent(kod)}` : (zast ? `/?q=${encodeURIComponent(zast)}` : '/');
+      }
+      if (navMapa) {
+        navMapa.href = kod ? `/mapa?linka=${encodeURIComponent(kod)}` : '/mapa';
+      }
+      if (navVyv) {
+        if (kod && zast) navVyv.href = `/vyveska?kod=${encodeURIComponent(kod)}&zastavka=${encodeURIComponent(zast)}`;
+        else if (kod) navVyv.href = `/vyveska?kod=${encodeURIComponent(kod)}`;
+        else navVyv.href = '/vyveska';
+      }
+    }
+
+    function syncUrl() {
+      const p = new URLSearchParams();
+      if (STATE.mod === 'vozidlo' && STATE.kodLinky) {
+        p.set('linka', STATE.kodLinky);
+      } else if (STATE.zastavka) {
+        p.set('zastavka', STATE.zastavka);
+        if (STATE.druh) p.set('druh', STATE.druh);
+      }
+      try { history.replaceState(null, '', p.toString() ? `/tabule?${p.toString()}` : '/tabule'); } catch {}
+      aktualizujNavOdkazy();
+    }
+
+    function prepniMod(mod) {
+      STATE.mod = mod;
+      document.getElementById('btn-mod-zastavka').classList.toggle('btn-active', mod === 'zastavka');
+      document.getElementById('btn-mod-vozidlo').classList.toggle('btn-active', mod === 'vozidlo');
+      document.getElementById('ovl-zastavka').style.display = mod === 'zastavka' ? 'flex' : 'none';
+      document.getElementById('ovl-vozidlo').style.display = mod === 'vozidlo' ? 'flex' : 'none';
+      document.getElementById('view-zastavka').style.display = mod === 'zastavka' ? 'block' : 'none';
+      document.getElementById('view-vozidlo').style.display = mod === 'vozidlo' ? 'grid' : 'none';
+      syncUrl();
+    }
+
+    function prepniKiosek() {
+      document.body.classList.toggle('kiosek');
+      if (document.body.classList.contains('kiosek')) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    async function nactiZastavkovouTabuli() {
+      const z = (document.getElementById('inp-zastavka').value || '').trim();
+      const druh = document.getElementById('sel-druh').value || '';
+      if (!z) return;
+      STATE.zastavka = z;
+      STATE.druh = druh;
+      syncUrl();
+
+      document.getElementById('hlava-nazev').innerHTML = `🚉 ODJEZDY: <span style="color:var(--amber);">${esc(z.toUpperCase())}</span>`;
+      document.getElementById('hlava-podtitul').textContent = 'Načítám nejbližší odjezdy ze zastávky…';
+
+      try {
+        const qs = new URLSearchParams({
+          zastavka: z,
+          druh,
+          datum: STATE.datum || formatIsoLocal(new Date()),
+          jenJede: STATE.jenJede ? '1' : '0'
+        });
+        const data = await fetch(`/api/tabule?${qs.toString()}`).then(r => r.json());
+        const telo = document.getElementById('led-telo');
+        STATE.posledniOdjezdy = data.odjezdy || [];
+        vykresliOblibeneBar();
+
+        const denPopis = data.denInfo ? `${data.denInfo.denNazev} ${data.denInfo.cs} (${data.denInfo.typText})` : '';
+        document.getElementById('hlava-podtitul').textContent =
+          `${denPopis ? denPopis + ' • ' : ''}Od ${data.cas} • Celkem ${data.celkemOdjezdu || 0} odjezdů • Kliknutím otevřete teploměr`;
+
+        if (!data.odjezdy || !data.odjezdy.length) {
+          telo.innerHTML = `<div class="prazdny">Pro zastávku „${esc(z)}“ nebyl vybraný den nalezen žádný jedoucí odjezd. Zkus odškrtnout „Jen co jedou“ nebo změnit datum.</div>`;
+          return;
+        }
+
+        telo.innerHTML = data.odjezdy.slice(0, 35).map((o, rowIdx) => {
+          const nejede = o.jedeDnes === false;
+          const pillCls = nejede ? '' : (o.zaMinut <= 2 ? 'ted' : (o.zaMinut <= 15 ? 'brzy' : ''));
+          const prBadge = o.prijezd
+            ? `<div style="font-size:0.74rem;color:var(--cyan);font-weight:700;margin-top:2px;">př ${esc(o.prijezd)}${o.cekaniMin > 0 ? ` · stojí ${o.cekaniMin}m` : ''}</div>`
+            : '';
+          let zpozBadge = '';
+          if (typeof o.zpozdeniMin === 'number' && !nejede) {
+            if (o.zpozdeniMin >= 5) zpozBadge = `<div style="margin-top:3px;font-size:0.72rem;font-weight:800;color:#fca5a5;">🔴 +${o.zpozdeniMin} min</div>`;
+            else if (o.zpozdeniMin >= 2) zpozBadge = `<div style="margin-top:3px;font-size:0.72rem;font-weight:800;color:var(--amber);">🟠 +${o.zpozdeniMin} min</div>`;
+            else if (o.zpozdeniMin <= 0) zpozBadge = `<div style="margin-top:3px;font-size:0.72rem;font-weight:800;color:var(--green);">🟢 Včas</div>`;
+            else zpozBadge = `<div style="margin-top:3px;font-size:0.72rem;font-weight:800;color:var(--green);">🟢 +1 min</div>`;
+          }
+          const nejedeBadge = nejede
+            ? `<div class="nejede-badge">❌ ${esc(o.stavJizdyDuvod || 'Nejede vybraný den')}</div>`
+            : '';
+          return `
+            <div class="led-row ${nejede ? 'nejede-row' : ''}" onclick="otevriVozidlovouTabuli('${esc(o.kodLinky)}', '${esc(o.spoj || '')}')">
+              <div><span class="linka-badge druh-${esc(o.typ || 'autobusy')}">${esc(o.linka)}</span></div>
+              <div>
+                <div class="cas-led">${esc(o.cas)}</div>
+                ${prBadge}
+              </div>
+              <div>
+                <span class="odpocet-pill ${pillCls}">${nejede ? 'NEJEDE' : esc(formatOdpocet(o.zaMinut, o.zitra))}</span>
+                ${zpozBadge}
+              </div>
+              <div style="min-width:0;">
+                <div class="smer-text">${esc(o.trasa)}</div>
+                <div class="zast-detail">${esc(o.radekText || '')}</div>
+                ${nejedeBadge}
+              </div>
+              <div class="col-dop" style="font-size:0.82rem;color:#cbd5e1;text-align:right;display:flex;align-items:center;justify-content:flex-end;gap:6px;">
+                <span>${esc(o.dopravcePdf)}</span>
+                <a class="chip-mini" style="padding:3px 7px;text-decoration:none;" href="/vyveska?kod=${encodeURIComponent(o.kodLinky)}&zastavka=${encodeURIComponent(STATE.zastavka)}" target="_blank" onclick="event.stopPropagation()" title="Otevřít tiskovou vývěsku A4 této linky a zastávky">🖨️</a>
+                <button type="button" class="chip-mini" style="padding:3px 7px;" onclick="event.stopPropagation();zahlasRadekOdjezdu(${rowIdx})" title="Zahlásit kompletní info o tomto spoji">🔊</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Automatické kompletní hlášení při blížícím se odjezdu <= 2 min (1× pro daný spoj)
+        if (STATE.hlaseniZap) {
+          const brzy = (data.odjezdy || []).find(o => o.jedeDnes !== false && !o.zitra && o.zaMinut <= 2);
+          if (brzy) {
+            const hKey = `${brzy.kodLinky}|${brzy.cas}|${STATE.datum}`;
+            if (!STATE.zahlaseneKlice.has(hKey)) {
+              STATE.zahlaseneKlice.add(hKey);
+              rekniCesky(`Pozor, hlášení pro cestující. ${sestavPlneHlaseniOdjezdu(brzy)}`);
+            }
+          }
+        }
+      } catch (err) {
+        document.getElementById('led-telo').innerHTML = `<div class="prazdny">Chyba načtení tabule: ${esc(err.message)}</div>`;
+      }
+    }
+
+    async function otevriVozidlovouTabuli(kodLinky, preferSpoj = '') {
+      if (!kodLinky) return;
+      STATE.kodLinky = kodLinky;
+      prepniMod('vozidlo');
+      document.getElementById('teplomer-obsah').innerHTML = '<div class="prazdny">🚌 Načítám trasu a časy odjezdů z PDF…</div>';
+
+      try {
+        const detail = await fetch(`/api/detail?kod=${encodeURIComponent(kodLinky)}`).then(r => r.json());
+        if (detail.error) throw new Error(detail.error);
+
+        document.getElementById('inp-linka').value = `${detail.linka} · ${detail.trasa}`;
+        document.getElementById('hlava-nazev').innerHTML =
+          `<span class="linka-badge druh-${esc(detail.typ || 'autobusy')}" style="font-size:1.3rem;padding:6px 14px;">${esc(detail.linka)}</span> <span>${esc(detail.trasa)}</span>`;
+        document.getElementById('hlava-podtitul').textContent =
+          `${detail.dopravcePdf} • ${(detail.kraje || [detail.kraj]).join(', ')}`;
+
+        document.getElementById('vozidlo-info').innerHTML = `
+          <div><strong>Linka / trať:</strong> ${esc(detail.linka)} (${esc(detail.kodLinky)})</div>
+          <div><strong>Dopravce:</strong> ${esc(detail.dopravcePdf)}</div>
+          <div><strong>Kraje:</strong> ${esc((detail.kraje || [detail.kraj]).join(', '))}</div>
+          <div><strong>Druh:</strong> ${esc(detail.typ)} ${detail.jeMhd ? '(MHD)' : ''}</div>
+          <div><strong>Platnost:</strong> ${esc(detail.nejnovejsiDatum || 'Aktuální')}</div>
+          <div style="margin-top:12px;">
+            <a class="btn btn-active" href="/?kod=${encodeURIComponent(detail.kodLinky)}">📋 Otevřít plný jízdní řád</a>
+          </div>
+        `;
+
+        const hlavniVerze = (detail.verze && detail.verze.find(v => v.stavPlatnosti === 'AKTUÁLNÍ')) || (detail.verze && detail.verze[0]);
+        if (!hlavniVerze || !hlavniVerze.url) {
+          document.getElementById('teplomer-obsah').innerHTML = '<div class="prazdny">Tato linka nemá dostupné PDF ke čtení zastávek.</div>';
+          return;
+        }
+
+        let pdf = await fetch(`/api/pdf-rows?url=${encodeURIComponent(hlavniVerze.url)}&kod=${encodeURIComponent(detail.kodLinky)}`).then(r => r.json());
+        // Pokud starší cache ještě nemá systematické sloupce spojů v3, 1× živě přeparsovat
+        if (pdf && !pdf.error && (!pdf.schemaVersion || pdf.schemaVersion < 3 || !Array.isArray(pdf.spoje))) {
+          pdf = await fetch(`/api/pdf-rows?url=${encodeURIComponent(hlavniVerze.url)}&kod=${encodeURIComponent(detail.kodLinky)}&refresh=1`).then(r => r.json());
+        }
+        if (pdf.error) throw new Error(pdf.error);
+
+        STATE.aktualniPdf = pdf;
+        STATE.aktualniDetail = detail;
+
+        if (Array.isArray(pdf.spoje) && pdf.spoje.length > 0) {
+          const hit = preferSpoj ? pdf.spoje.find(s => String(s.spoj) === String(preferSpoj)) : null;
+          if (hit) {
+            STATE.vybranySmer = hit.smer || 1;
+            const smerList = pdf.spoje.filter(s => s.smer === STATE.vybranySmer);
+            STATE.vybranySpojIdx = Math.max(0, smerList.indexOf(hit));
+          } else {
+            STATE.vybranySmer = pdf.spoje[0].smer || 1;
+            vyberNejblizsiSpojProSmer(STATE.vybranySmer);
+          }
+          vykresliSystematickyTeplomer();
+          return;
+        }
+
+        const zastavky = pdf.zastavky || [];
+        const zCasy = pdf.zastavkyCasy || {};
+        document.getElementById('teplomer-pocet').textContent = `${zastavky.length} zastávek • ${pdf.pocetCasu || 0} časů`;
+
+        if (!zastavky.length) {
+          document.getElementById('teplomer-obsah').innerHTML = '<div class="prazdny">V tomto PDF se nepodařilo rozpoznat seznam zastávek.</div>';
+          return;
+        }
+
+        const now = new Date();
+        const nowStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        document.getElementById('teplomer-obsah').innerHTML = `
+          <div class="teplomer-seznam">
+            ${zastavky.map((z, idx) => {
+              const cls = idx === 0 ? 'prvni' : (idx === zastavky.length - 1 ? 'posledni' : '');
+              const arr = zCasy[z] || [];
+              const upcoming = arr.filter(t => t >= nowStr);
+              const show = (upcoming.length ? upcoming : arr).slice(0, 8);
+              const casyHtml = show.length
+                ? show.map((t, ti) => `<span class="teplomer-cas ${ti === 0 && upcoming.length ? 'nejblizsi' : ''}">${esc(t)}</span>`).join('')
+                : '<span style="color:var(--muted);font-size:0.78rem;">viz PDF</span>';
+              return `
+                <div class="teplomer-zast ${cls}" onclick="skocNaZastavku('${esc(z)}')" style="cursor:pointer;" title="Zobrazit odjezdovou tabuli této zastávky">
+                  <div class="teplomer-zast-nazev">${esc(z)}</div>
+                  <div class="teplomer-casy">${casyHtml}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } catch (err) {
+        document.getElementById('teplomer-obsah').innerHTML = `<div class="prazdny">Chyba načtení teploměru: ${esc(err.message)}</div>`;
+      }
+    }
+
+    function vyberNejblizsiSpojProSmer(smer) {
+      const pdf = STATE.aktualniPdf;
+      if (!pdf || !Array.isArray(pdf.spoje)) return;
+      const list = pdf.spoje.filter(s => s.smer === smer);
+      const now = new Date();
+      const nowStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const idx = list.findIndex(s => (s.odjezdPrvni || '') >= nowStr);
+      STATE.vybranySpojIdx = idx >= 0 ? idx : 0;
+    }
+
+    function prepniSmerTeplomeru(smer) {
+      STATE.vybranySmer = smer;
+      vyberNejblizsiSpojProSmer(smer);
+      vykresliSystematickyTeplomer();
+    }
+
+    function vyberSpojTeplomeru(idx) {
+      STATE.vybranySpojIdx = idx;
+      vykresliSystematickyTeplomer();
+    }
+
+    function vykresliSystematickyTeplomer() {
+      const pdf = STATE.aktualniPdf;
+      const detail = STATE.aktualniDetail;
+      if (!pdf || !Array.isArray(pdf.spoje) || !pdf.spoje.length) return;
+
+      const smery = Array.from(new Set(pdf.spoje.map(s => s.smer))).sort((a, b) => a - b);
+      const targetDate = parsujDatumLocal(STATE.datum);
+      const mapaPozn = pdf.poznamkyMapa || {};
+      const vsechnySpojeSmeru = pdf.spoje.filter(s => s.smer === STATE.vybranySmer);
+      const spojeSmeru = STATE.jenJede
+        ? vsechnySpojeSmeru.filter(sp => jedeSpojVDen(targetDate, sp.poznamky, mapaPozn).jede)
+        : vsechnySpojeSmeru;
+      const seznamProVykres = spojeSmeru.length ? spojeSmeru : vsechnySpojeSmeru;
+      if (STATE.vybranySpojIdx >= seznamProVykres.length) STATE.vybranySpojIdx = 0;
+      const aktivniSpoj = seznamProVykres[STATE.vybranySpojIdx] || seznamProVykres[0];
+      if (!aktivniSpoj) return;
+
+      const stavAktivniho = jedeSpojVDen(targetDate, aktivniSpoj.poznamky, mapaPozn);
+      vykresliOblibeneBar();
+
+      document.getElementById('hlava-nazev').innerHTML =
+        `<span class="linka-badge druh-${esc(detail.typ || 'autobusy')}" style="font-size:1.3rem;padding:6px 14px;">${esc(detail.linka)}</span> <span>${esc(aktivniSpoj.smerNazev)}</span>` +
+        (!stavAktivniho.jede ? ` <span class="nejede-badge" style="font-size:0.85rem;margin-left:8px;">❌ NEJEDE ${esc(popisDneCz(targetDate).denText)}</span>` : '');
+      document.getElementById('hlava-podtitul').textContent =
+        `Spoj č. ${aktivniSpoj.spoj} (${aktivniSpoj.odjezdPrvni} → ${aktivniSpoj.prijezdPosledni}) • ${detail.dopravcePdf}` +
+        (aktivniSpoj.poznamky && aktivniSpoj.poznamky.length ? ` • Omezení: ${aktivniSpoj.poznamky.join(', ')}` : ' • Jede bez omezení');
+      document.getElementById('teplomer-pocet').textContent =
+        `Spoj ${aktivniSpoj.spoj} • ${aktivniSpoj.zastavky.length} zastávek • Jedoucích spojů tento den: ${spojeSmeru.length}/${vsechnySpojeSmeru.length}`;
+
+      const smeryHtml = smery.length > 1
+        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
+            ${smery.map(sm => {
+              const ukazka = pdf.spoje.find(s => s.smer === sm);
+              const label = sm === 1 ? `➡ Směr TAM: ${ukazka ? ukazka.smerNazev : ''}` : `⬅ Směr ZPĚT: ${ukazka ? ukazka.smerNazev : ''}`;
+              return `<button type="button" class="btn ${sm === STATE.vybranySmer ? 'btn-active' : ''}" onclick="prepniSmerTeplomeru(${sm})">${esc(label)}</button>`;
+            }).join('')}
+          </div>`
+        : '';
+
+      const spojePillsHtml = `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px;">
+          ${seznamProVykres.map((sp, i) => {
+            const st = jedeSpojVDen(targetDate, sp.poznamky, mapaPozn);
+            return `
+              <button type="button" class="btn ${i === STATE.vybranySpojIdx ? 'btn-active' : ''} ${!st.jede ? 'spoj-nejede' : ''}" style="padding:5px 9px;font-size:0.8rem;" onclick="vyberSpojTeplomeru(${i})" title="${esc(st.duvod || 'Jede vybraný den')}">
+                ${!st.jede ? '❌ ' : ''}Spoj ${esc(sp.spoj)} · ${esc(sp.odjezdPrvni)}${sp.poznamky && sp.poznamky.length ? ` [${esc(sp.poznamky.join(','))}]` : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      const teplomerHtml = `
+        <div class="teplomer-seznam">
+          ${aktivniSpoj.zastavky.map((z, idx) => {
+            const cls = idx === 0 ? 'prvni' : (idx === aktivniSpoj.zastavky.length - 1 ? 'posledni' : '');
+            const casyParts = [];
+            if (z.prijezd && z.odjezd && z.prijezd !== z.odjezd) {
+              const [h1, m1] = z.prijezd.split(':').map(Number);
+              const [h2, m2] = z.odjezd.split(':').map(Number);
+              const diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+              casyParts.push(`<span class="teplomer-cas">př ${esc(z.prijezd)}</span>`);
+              casyParts.push(`<span class="teplomer-cas nejblizsi">od ${esc(z.odjezd)}</span>`);
+              if (diff > 0 && diff <= 180) {
+                casyParts.push(`<span style="font-size:0.75rem;color:var(--cyan);font-weight:700;align-self:center;">stojí ${diff} min</span>`);
+              }
+            } else if (z.odjezd) {
+              casyParts.push(`<span class="teplomer-cas nejblizsi">${idx === 0 ? 'odj. ' : ''}${esc(z.odjezd)}</span>`);
+            } else if (z.prijezd) {
+              casyParts.push(`<span class="teplomer-cas">příj. ${esc(z.prijezd)}</span>`);
+            }
+            const symHtml = Array.isArray(z.symboly) && z.symboly.length
+              ? `<div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">${z.symboly.map(esc).join(' • ')}</div>`
+              : '';
+            return `
+              <div class="teplomer-zast ${cls}" onclick="skocNaZastavku('${esc(z.nazev)}')" style="cursor:pointer;" title="Zobrazit zastávkovou tabuli této zastávky">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <div class="teplomer-zast-nazev">${esc(z.nazev)}</div>
+                  <div style="display:flex;gap:4px;">
+                    <a class="chip-mini" style="padding:2px 7px;text-decoration:none;" href="/vyveska?kod=${encodeURIComponent(detail.kodLinky)}&zastavka=${encodeURIComponent(z.nazev)}" target="_blank" onclick="event.stopPropagation()" title="Tisková vývěska A4 ze zastávky ${esc(z.nazev)}">🖨️</a>
+                    <button type="button" class="chip-mini" style="padding:2px 7px;" onclick="event.stopPropagation();zahlasZastavkuPodleIndexu(${idx})" title="Zahlásit kompletní informace k této zastávce">🔊</button>
+                  </div>
+                </div>
+                ${symHtml}
+                <div class="teplomer-casy">${casyParts.join('')}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('teplomer-obsah').innerHTML = smeryHtml + spojePillsHtml + teplomerHtml;
+
+      // Zobrazit vysvětlivky/poznámky k vybranému spoji ze strukturovaného slovníku poznamkyMapa i přepravní podmínky
+      const mapa = pdf.poznamkyMapa || {};
+      const relevantniPozn = (aktivniSpoj.poznamky || []).map(k => {
+        if (mapa[k]) return `<strong>${esc(k)}</strong>: ${esc(mapa[k])}`;
+        const raw = (pdf.poznamky || []).find(p => new RegExp(`(?:^|\\s)${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+`).test(p));
+        return raw ? esc(raw) : `<strong>${esc(k)}</strong>`;
+      });
+      const poznHtml = relevantniPozn.length
+        ? `<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.35);color:#fde68a;font-size:0.81rem;">
+            <strong>⚠ Omezení spoje ${esc(aktivniSpoj.spoj)}:</strong><br/>${relevantniPozn.join('<br/>')}
+          </div>`
+        : '';
+      const podmHtml = Array.isArray(pdf.podminky) && pdf.podminky.length
+        ? `<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);color:#bae6fd;font-size:0.78rem;line-height:1.45;">
+            <strong>ℹ Přepravní podmínky a tarif:</strong><br/>${pdf.podminky.map(esc).join('<br/>')}
+          </div>`
+        : '';
+
+      document.getElementById('vozidlo-info').innerHTML = `
+        <div><strong>Linka / trať:</strong> ${esc(detail.linka)} (${esc(detail.kodLinky)})</div>
+        <div><strong>Vybraný spoj:</strong> č. ${esc(aktivniSpoj.spoj)} (${esc(aktivniSpoj.odjezdPrvni)} → ${esc(aktivniSpoj.prijezdPosledni)})</div>
+        <div><strong>Směr:</strong> ${esc(aktivniSpoj.smerNazev)}</div>
+        <div><strong>Stav (${esc(popisDneCz(targetDate).denText)}):</strong> ${stavAktivniho.jede ? '<span style="color:var(--green);font-weight:800;">✅ Jede</span>' : `<span style="color:var(--red);font-weight:800;">❌ ${esc(stavAktivniho.duvod)}</span>`}</div>
+        <div><strong>Dopravce:</strong> ${esc(detail.dopravcePdf)}</div>
+        <div><strong>Platnost:</strong> ${esc(pdf.platnostText || detail.platnostText || detail.nejnovejsiDatum || 'Aktuální')}</div>
+        ${poznHtml}
+        ${podmHtml}
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn btn-active" href="/vyveska?kod=${encodeURIComponent(detail.kodLinky)}&zastavka=${encodeURIComponent(aktivniSpoj.zastavky[0]?.nazev || '')}">🖨️ Vývěska A4 (tisk + QR)</a>
+          <a class="btn" href="/mapa?linka=${encodeURIComponent(detail.linka)}">🛰️ Kde jede (mapa)</a>
+          <a class="btn" href="/?kod=${encodeURIComponent(detail.kodLinky)}">📋 Plný jízdní řád</a>
+        </div>
+      `;
+    }
+
+    function skocNaZastavku(nazev) {
+      document.getElementById('inp-zastavka').value = nazev;
+      prepniMod('zastavka');
+      nactiZastavkovouTabuli();
+    }
+
+    async function hledejALoadujLinku() {
+      const q = (document.getElementById('inp-linka').value || '').trim();
+      if (!q) return;
+      const res = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`).then(r => r.json());
+      if (res.linky && res.linky.length) {
+        otevriVozidlovouTabuli(res.linky[0].kodLinky);
+      }
+    }
+
+    async function nactiTicker() {
+      try {
+        const [meta, vyluky] = await Promise.all([
+          fetch('/api/meta').then(r => r.json()).catch(() => ({})),
+          fetch('/api/vyluky').then(r => r.json()).catch(() => ({ polozky: [] }))
+        ]);
+        const s = meta.statistiky || {};
+        const alertParts = (vyluky.polozky || []).slice(0, 12).map(v =>
+          `⚠️ VÝLUKA [${v.zdroj}]: ${v.titulek}${v.linky && v.linky.length ? ` (linky ${v.linky.slice(0, 5).join(', ')})` : ''}`
+        );
+        const novinky = (meta.novinky || []).slice(0, 6).map(n => `🔔 ${n.kraj || ''}: ${n.nazev || n.trasa || ''} (${n.platnostOd || ''})`);
+        const parts = [
+          ...alertParts,
+          `📊 Celkem ${(s.unikatniLinky || 0).toLocaleString('cs-CZ')} linek a ${(s.pocetZastavek || 0).toLocaleString('cs-CZ')} zastávek v ČR`,
+          ...novinky
+        ];
+        document.getElementById('ticker-text').textContent = parts.join('   •   ');
+      } catch {}
+    }
+
+    function pripojNapovedy() {
+      let t1 = null;
+      const inpZ = document.getElementById('inp-zastavka');
+      const sugZ = document.getElementById('sug-zastavka');
+      inpZ.addEventListener('input', () => {
+        clearTimeout(t1);
+        t1 = setTimeout(async () => {
+          const q = inpZ.value.trim();
+          if (q.length < 2) { sugZ.classList.remove('open'); return; }
+          const list = await fetch(`/api/suggest-mista?q=${encodeURIComponent(q)}`).then(r => r.json());
+          if (!list.length) { sugZ.classList.remove('open'); return; }
+          sugZ.innerHTML = list.map(m => `<div class="suggest-item" onmousedown="vyberZast('${esc(m.nazev)}')"><span>📍 ${esc(m.nazev)}</span><span style="color:var(--muted);">${m.pocetLinek} linek</span></div>`).join('');
+          sugZ.classList.add('open');
+        }, 150);
+      });
+      inpZ.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { sugZ.classList.remove('open'); nactiZastavkovouTabuli(); }
+      });
+
+      let t2 = null;
+      const inpL = document.getElementById('inp-linka');
+      const sugL = document.getElementById('sug-linka');
+      inpL.addEventListener('input', () => {
+        clearTimeout(t2);
+        t2 = setTimeout(async () => {
+          const q = inpL.value.trim();
+          if (q.length < 1) { sugL.classList.remove('open'); return; }
+          const data = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`).then(r => r.json());
+          const list = data.linky || [];
+          if (!list.length) { sugL.classList.remove('open'); return; }
+          sugL.innerHTML = list.map(l => `<div class="suggest-item" onmousedown="otevriVozidlovouTabuli('${esc(l.kodLinky)}')"><span><strong>${esc(l.linka)}</strong> · ${esc(l.trasa)}</span><span style="color:var(--muted);">${esc(l.kraj)}</span></div>`).join('');
+          sugL.classList.add('open');
+        }, 150);
+      });
+      inpL.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { sugL.classList.remove('open'); hledejALoadujLinku(); }
+      });
+
+      document.addEventListener('click', e => {
+        if (!e.target.closest('.inp-wrap')) {
+          sugZ.classList.remove('open');
+          sugL.classList.remove('open');
+        }
+      });
+    }
+
+    function vyberZast(nazev) {
+      document.getElementById('inp-zastavka').value = nazev;
+      document.getElementById('sug-zastavka').classList.remove('open');
+      nactiZastavkovouTabuli();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      aktualizujHodiny();
+      setInterval(aktualizujHodiny, 1000);
+      pripojNapovedy();
+      nactiTicker();
+
+      const p = new URLSearchParams(location.search);
+      STATE.datum = p.get('datum') || formatIsoLocal(new Date());
+      document.getElementById('inp-datum').value = STATE.datum;
+      aktualizujBadgeDne();
+      vykresliOblibeneBar();
+
+      if (p.get('linka')) {
+        otevriVozidlovouTabuli(p.get('linka'));
+      } else {
+        const z = p.get('zastavka') || 'Zlín';
+        document.getElementById('inp-zastavka').value = z;
+        if (p.get('druh')) document.getElementById('sel-druh').value = p.get('druh');
+        prepniMod('zastavka');
+        nactiZastavkovouTabuli();
+      }
+
+      // Živé obnovování odpočtu každých 45 sekund
+      STATE.refreshTimer = setInterval(() => {
+        if (STATE.mod === 'zastavka' && STATE.zastavka) nactiZastavkovouTabuli();
+        else if (STATE.mod === 'vozidlo' && STATE.kodLinky) otevriVozidlovouTabuli(STATE.kodLinky);
+      }, 45000);
+    });
+  </script>
+</body>
+</html>

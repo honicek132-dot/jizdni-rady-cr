@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>⚠️ Živé výluky a mimořádnosti ČR – Jízdní řády</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: rgba(15, 23, 42, 0.90);
+      --card-alt: rgba(30, 41, 59, 0.84);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.22);
+      --amber: #fbbf24;
+      --cyan: #38bdf8;
+      --red: #ef4444;
+      --orange: #f97316;
+      --purple: #a855f7;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(11, 17, 32, 0.72) 0%, rgba(11, 17, 32, 0.92) 100%),
+        url('/bg-bus.jpg') center center / cover no-repeat fixed;
+      color: var(--text);
+      padding-bottom: 54px;
+      line-height: 1.48;
+    }
+
+    /* Jednotná horní navigace */
+    .app-nav {
+      background: rgba(7, 13, 27, 0.95);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid #1e2f52;
+      padding: 6px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 600;
+    }
+    .app-nav-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .app-nav-brand {
+      color: #f8fafc;
+      font-weight: 900;
+      font-size: 0.96rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .app-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .app-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: all 0.14s ease;
+    }
+    .app-nav-link:hover {
+      color: #ffffff;
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .app-nav-link.active {
+      background: #fbbf24;
+      color: #050a14;
+      border-color: #fbbf24;
+    }
+    .app-nav-admin {
+      background: rgba(30, 41, 59, 0.9);
+      border-color: #2b3f66;
+    }
+
+    .obal {
+      max-width: 1320px;
+      margin: 18px auto 0;
+      padding: 0 18px;
+    }
+
+    .hero {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .hero h1 { margin: 0; font-size: 1.42rem; display: flex; align-items: center; gap: 8px; }
+    .hero-sub { color: var(--muted); font-size: 0.86rem; margin-top: 4px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 15px;
+    }
+    .kpi-lbl { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.48rem; font-weight: 900; margin-top: 3px; }
+
+    .filtr-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .filtr-radek {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .inp, select, textarea {
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    .inp:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+    }
+    .search-inp { flex: 1; min-width: 240px; }
+
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: #cbd5e1;
+      font-size: 0.81rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.14s ease;
+    }
+    .pill:hover { border-color: var(--cyan); color: #fff; }
+    .pill.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #050a14;
+    }
+
+    .btn {
+      padding: 8px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .btn-amber {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #050a14;
+    }
+    .btn-amber:hover { background: #f59e0b; color: #050a14; }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+
+    .vyluky-seznam {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .v-karta {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--amber);
+      border-radius: 14px;
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .v-karta.typ-nejede { border-left-color: var(--red); }
+    .v-karta.typ-presun { border-left-color: var(--amber); }
+    .v-karta.typ-vyluka { border-left-color: var(--orange); }
+    .v-karta.typ-odklon { border-left-color: var(--purple); }
+    .v-karta.typ-zpozdeni { border-left-color: var(--cyan); }
+
+    .v-hlava {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .v-tagy { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .tag {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .tag-nejede { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .tag-presun { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
+    .tag-vyluka { background: rgba(249, 115, 22, 0.22); color: #fdba74; }
+    .tag-odklon { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+    .tag-zpozdeni { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
+    .tag-omezeni { background: rgba(148, 163, 184, 0.22); color: #e2e8f0; }
+    .tag-zdroj { background: rgba(30, 41, 59, 0.95); color: #cbd5e1; border: 1px solid var(--border); }
+    .tag-vlastni { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+
+    .v-titulek {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    /* Zvýrazněné úseky a směry: např. Zlín, Padělky IX -> směr Zlín, U zámku */
+    .smery-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .smer-prouzek {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(251, 191, 36, 0.10);
+      border: 1px solid rgba(251, 191, 36, 0.32);
+      font-size: 0.9rem;
+    }
+    .smer-zast {
+      font-weight: 800;
+      color: #fef08a;
+      text-decoration: none;
+    }
+    .smer-zast:hover { text-decoration: underline; color: #ffffff; }
+    .smer-sipka {
+      color: #38bdf8;
+      font-weight: 900;
+      font-size: 0.84rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .smer-detail {
+      color: #e2e8f0;
+      font-size: 0.82rem;
+    }
+
+    .linky-radek, .zast-radek {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 0.82rem;
+    }
+    .linka-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: #1d4ed8;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.8rem;
+      text-decoration: none;
+    }
+    .linka-chip:hover { background: #2563eb; }
+    .zast-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .zast-chip:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    .v-popis {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+    .v-paticka {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Modal pro přidání vlastní výluky */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 620px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; position: relative; }
+    .field label { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+    .sug-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #0b1325;
+      border: 1px solid var(--cyan);
+      border-radius: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      z-index: 40;
+      display: none;
+    }
+    .sug-list.open { display: block; }
+    .sug-item {
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .sug-item:hover { background: rgba(56, 189, 248, 0.2); }
+
+    .prazdny {
+      text-align: center;
+      padding: 34px 16px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="app-nav" aria-label="Hlavní navigace">
+    <div class="app-nav-inner">
+      <a class="app-nav-brand" href="/">🚌 Jízdní řády ČR</a>
+      <div class="app-nav-links">
+        <a class="app-nav-link" id="nav-jr" href="/">🚌 Jízdní řády</a>
+        <a class="app-nav-link" id="nav-tabule" href="/tabule">📺 Infotabule</a>
+        <a class="app-nav-link" id="nav-mapa" href="/mapa">🛰️ Živá mapa</a>
+        <a class="app-nav-link active" id="nav-vyluky" href="/vyluky">⚠️ Výluky</a>
+        <a class="app-nav-link" id="nav-vyveska" href="/vyveska">🖨️ Vývěska A4</a>
+      </div>
+      <a class="app-nav-link app-nav-admin" id="nav-admin" href="/admin">🛠️ Admin</a>
+    </div>
+  </nav>
+
+  <div class="obal">
+    <div class="hero">
+      <div>
+        <h1>⚠️ Živé výluky, přesuny zastávek a mimořádnosti</h1>
+        <div class="hero-sub" id="vyluky-meta">
+          Živá data IDZK (Zlínský kraj), DSZO (Zlín a Otrokovice), PID (Praha a SČK) + výlukové JŘ z PDF
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-amber" onclick="otevriModalVyluky()">➕ Přidat vlastní výluku</button>
+        <button type="button" class="btn" onclick="nactiData(true)">↻ Obnovit teď</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="kpi"><div class="kpi-lbl">Aktivní živé výluky</div><div class="kpi-val" id="kpi-celkem">—</div></div>
+      <div class="kpi"><div class="kpi-lbl">Zlínský kraj (IDZK / DSZO)</div><div class="kpi-val" id="kpi-zlin">—</div></div>
+      <div class="kpi"><div class="kpi-lbl">Praha a SČK (PID)</div><div class="kpi-val" id="kpi-pid">—</div></div>
+      <div class="kpi"><div class="kpi-lbl">Výlukové JŘ v PDF</div><div class="kpi-val" id="kpi-pdf">—</div></div>
+    </div>
+
+    <div class="filtr-panel">
+      <div class="filtr-radek">
+        <input id="inp-hledat" class="inp search-inp" type="text" placeholder="Hledat zastávku, směr, město nebo linku (např. Zlín, Padělky IX, U zámku, Fryšták, 442, 322…)" oninput="vykresli()" />
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('inp-hledat').value=''; vyberZdroj('zive'); vyberTyp('');">Vymazat filtry</button>
+      </div>
+      <div class="filtr-radek" id="zdroj-pills">
+        <button type="button" class="pill active" data-zdroj="zive" onclick="vyberZdroj('zive')">📡 Všechny živé</button>
+        <button type="button" class="pill" data-zdroj="zlin" onclick="vyberZdroj('zlin')">🚌 Zlínský kraj (IDZK / DSZO)</button>
+        <button type="button" class="pill" data-zdroj="pid" onclick="vyberZdroj('pid')">🏙️ Praha a SČK (PID)</button>
+        <button type="button" class="pill" data-zdroj="vlastni" onclick="vyberZdroj('vlastni')">📌 Vlastní hlášení</button>
+        <button type="button" class="pill" data-zdroj="pdf" onclick="vyberZdroj('pdf')">📄 Výlukové JŘ z PDF</button>
+      </div>
+      <div class="filtr-radek" id="typ-pills">
+        <button type="button" class="pill active" data-typ="" onclick="vyberTyp('')">Všechny typy</button>
+        <button type="button" class="pill" data-typ="presun" onclick="vyberTyp('presun')">🚏 Přesun zastávky</button>
+        <button type="button" class="pill" data-typ="vyluka" onclick="vyberTyp('vyluka')">🚧 Výluka</button>
+        <button type="button" class="pill" data-typ="nejede" onclick="vyberTyp('nejede')">🚫 Spoj nejede</button>
+        <button type="button" class="pill" data-typ="odklon" onclick="vyberTyp('odklon')">🔀 Odklon / uzavírka</button>
+        <button type="button" class="pill" data-typ="zpozdeni" onclick="vyberTyp('zpozdeni')">⏱️ Zpoždění</button>
+      </div>
+    </div>
+
+    <div class="vyluky-seznam" id="vyluky-seznam">
+      <div class="prazdny">⏳ Načítám živé výluky a mimořádnosti…</div>
+    </div>
+  </div>
+
+  <!-- Modal pro vložení vlastní výluky (např. Zlín, Padělky IX směr Zlín, U zámku) -->
+  <div class="modal-bg" id="modal-vyluka" onclick="if(event.target===this) zavriModalVyluky();">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <h2 style="margin:0;font-size:1.12rem;">➕ Přidat vlastní výluku / omezení zastávky</h2>
+        <button type="button" class="btn btn-sm" onclick="zavriModalVyluky()">✕ Zavřít</button>
+      </div>
+      <div style="color:var(--muted);font-size:0.82rem;margin-top:4px;">
+        Zadaná výluka se okamžitě zobrazí na stránce Výluky, na hlavní stránce i v běžícím pásu Infotabule.
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-zastavka">Dotčená zastávka (odkud)</label>
+          <input id="f-zastavka" class="inp" type="text" autocomplete="off" placeholder="Např. Zlín, Padělky IX" oninput="napovedaZast('f-zastavka','sug-f-zast')" />
+          <div id="sug-f-zast" class="sug-list"></div>
+        </div>
+        <div class="field">
+          <label for="f-smer">Směr (do zastávky / cíl)</label>
+          <input id="f-smer" class="inp" type="text" autocomplete="off" placeholder="Např. Zlín, U zámku" oninput="napovedaZast('f-smer','sug-f-smer')" />
+          <div id="sug-f-smer" class="sug-list"></div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-typ">Typ události</label>
+          <select id="f-typ">
+            <option value="presun">🚏 Přesun / změna zastávky</option>
+            <option value="vyluka">🚧 Výluka</option>
+            <option value="odklon">🔀 Odklon / uzavírka</option>
+            <option value="nejede">🚫 Spoj nejede / zrušeno</option>
+            <option value="zpozdeni">⏱️ Zpoždění</option>
+            <option value="omezeni">⚠️ Omezení provozu</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-kraj">Kraj</label>
+          <select id="f-kraj">
+            <option value="Zlínský kraj">Zlínský kraj</option>
+            <option value="Hlavní město Praha">Hlavní město Praha</option>
+            <option value="Jihomoravský kraj">Jihomoravský kraj</option>
+            <option value="Moravskoslezský kraj">Moravskoslezský kraj</option>
+            <option value="Olomoucký kraj">Olomoucký kraj</option>
+            <option value="Středočeský kraj">Středočeský kraj</option>
+            <option value="Celá ČR">Celá ČR</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-linky">Dotčené linky (oddělené čárkou)</label>
+          <input id="f-linky" class="inp" type="text" placeholder="Např. 31, 32, 33, 55" />
+        </div>
+        <div class="field">
+          <label for="f-platnost">Platnost od – do</label>
+          <input id="f-platnost" class="inp" type="text" placeholder="Např. 21. 12. 2026 – 31. 12. 2026" />
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label for="f-detail-smeru">Krátká poznámka ke směru / náhradní zastávce</label>
+        <input id="f-detail-smeru" class="inp" type="text" placeholder="Např. přesunuta o 80 m vpřed k náhradnímu označníku" />
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label for="f-popis">Podrobný popis výluky</label>
+        <textarea id="f-popis" rows="3" placeholder="Podrobnosti o výluce, náhradní dopravě nebo omezení…"></textarea>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label for="f-pin">Administrátorský PIN (pro uložení)</label>
+        <input id="f-pin" class="inp" type="password" placeholder="Zadejte administrátorský PIN" autocomplete="current-password" />
+      </div>
+
+      <div id="f-zprava" style="margin-top:10px;font-size:0.84rem;"></div>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" onclick="zavriModalVyluky()">Zrušit</button>
+        <button type="button" id="btn-ulozit-vyluku" class="btn btn-amber" onclick="ulozVlastniVyluku()">💾 Uložit a zveřejnit</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const VYL = {
+      data: null,
+      zdroj: 'zive',
+      typ: '',
+      sugTimer: null
+    };
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function stripDia(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    function vyberZdroj(z) {
+      VYL.zdroj = z;
+      document.querySelectorAll('#zdroj-pills .pill').forEach(el => {
+        el.classList.toggle('active', el.dataset.zdroj === z);
+      });
+      vykresli();
+    }
+
+    function vyberTyp(t) {
+      VYL.typ = t;
+      document.querySelectorAll('#typ-pills .pill').forEach(el => {
+        el.classList.toggle('active', el.dataset.typ === t);
+      });
+      vykresli();
+    }
+
+    async function nactiData(force = false) {
+      try {
+        const res = await fetch(`/api/vyluky${force ? '?force=1' : ''}`).then(r => r.json());
+        if (res.error) throw new Error(res.error);
+        VYL.data = res;
+
+        const zive = res.polozky || [];
+        const pdf = res.vylukoveJr || [];
+        const zlin = zive.filter(x => /zlín|idzk|dszo/i.test(`${x.kraj} ${x.zdroj}`)).length;
+        const pid = zive.filter(x => x.zdrojKod === 'pid').length;
+
+        document.getElementById('kpi-celkem').textContent = zive.length.toLocaleString('cs-CZ');
+        document.getElementById('kpi-zlin').textContent = zlin.toLocaleString('cs-CZ');
+        document.getElementById('kpi-pid').textContent = pid.toLocaleString('cs-CZ');
+        document.getElementById('kpi-pdf').textContent = pdf.length.toLocaleString('cs-CZ');
+        document.getElementById('vyluky-meta').textContent =
+          `Aktualizováno ${res.aktualizovano || 'právě teď'} • IDZK (Zlínský kraj) + DSZO + PID (Praha a SČK) + výlukové JŘ z PDF`;
+
+        vykresli();
+      } catch (err) {
+        document.getElementById('vyluky-seznam').innerHTML =
+          `<div class="prazdny">Chyba načtení výluk: ${esc(err.message)}</div>`;
+      }
+    }
+
+    function vykresli() {
+      const box = document.getElementById('vyluky-seznam');
+      if (!VYL.data) return;
+      const q = stripDia(document.getElementById('inp-hledat').value.trim());
+
+      let list = VYL.zdroj === 'pdf'
+        ? (VYL.data.vylukoveJr || [])
+        : (VYL.data.polozky || []);
+
+      if (VYL.zdroj === 'zlin') {
+        list = list.filter(x => /zlín|idzk|dszo/i.test(`${x.kraj} ${x.zdroj}`));
+      } else if (VYL.zdroj === 'pid') {
+        list = list.filter(x => x.zdrojKod === 'pid');
+      } else if (VYL.zdroj === 'vlastni') {
+        list = list.filter(x => x.vlastni);
+      }
+
+      if (VYL.typ) {
+        list = list.filter(x => x.typ === VYL.typ);
+      }
+
+      if (q) {
+        list = list.filter(x => {
+          const blob = stripDia([
+            x.titulek, x.popis, x.kraj, x.zdroj, x.platnost,
+            ...(x.linky || []),
+            ...(x.zastavky || []),
+            ...((x.smery || []).map(s => `${s.zastavka} ${s.smer} ${s.detail}`))
+          ].join(' '));
+          return blob.includes(q);
+        });
+      }
+
+      if (!list.length) {
+        box.innerHTML = `<div class="prazdny">Pro tento filtr nejsou momentálně hlášeny žádné výluky.</div>`;
+        return;
+      }
+
+      box.innerHTML = list.map(v => {
+        const typ = v.typ || 'omezeni';
+        const smeryHtml = (v.smery && v.smery.length)
+          ? `<div class="smery-box">
+              ${v.smery.map(s => `
+                <div class="smer-prouzek">
+                  <a class="smer-zast" href="/tabule?zastavka=${encodeURIComponent(s.zastavka)}" title="Otevřít živé odjezdy ze zastávky ${esc(s.zastavka)}">📍 ${esc(s.zastavka)}</a>
+                  ${s.smer ? `<span class="smer-sipka">směr ➜</span><a class="smer-zast" href="/tabule?zastavka=${encodeURIComponent(s.smer)}" title="Otevřít živé odjezdy ze zastávky ${esc(s.smer)}">${esc(s.smer)}</a>` : ''}
+                  ${s.detail ? `<span class="smer-detail">• ${esc(s.detail)}</span>` : ''}
+                </div>
+              `).join('')}
+            </div>`
+          : '';
+
+        const linkyHtml = (v.linky && v.linky.length)
+          ? `<div class="linky-radek">
+              <span style="color:var(--muted);font-weight:700;">Dotčené linky:</span>
+              ${v.linky.map(l => `
+                <a class="linka-chip" href="/?q=${encodeURIComponent(l)}" title="Zobrazit jízdní řád linky ${esc(l)}">🚌 ${esc(l)}</a>
+              `).join('')}
+              ${v.linky.length === 1 ? `<a class="btn btn-sm" href="/tabule?linka=${encodeURIComponent(v.linky[0])}">📺 Infotabule</a><a class="btn btn-sm" href="/mapa?linka=${encodeURIComponent(v.linky[0])}">🛰️ Na mapě</a>` : ''}
+            </div>`
+          : '';
+
+        const zastHtml = (v.zastavky && v.zastavky.length)
+          ? `<div class="zast-radek">
+              <span style="color:var(--muted);font-weight:700;">Zastávky:</span>
+              ${v.zastavky.slice(0, 12).map(z => `
+                <a class="zast-chip" href="/tabule?zastavka=${encodeURIComponent(z)}" title="Otevřít živou tabuli zastávky ${esc(z)}">📍 ${esc(z)}</a>
+              `).join('')}
+            </div>`
+          : '';
+
+        return `
+          <article class="v-karta typ-${esc(typ)}">
+            <div class="v-hlava">
+              <div class="v-tagy">
+                <span class="tag tag-${esc(typ)}">${esc(v.typStitek || '⚠️ Omezení')}</span>
+                <span class="tag tag-zdroj">${esc(v.zdroj || '')}</span>
+                ${v.vlastni ? '<span class="tag tag-vlastni">📌 Vlastní</span>' : ''}
+                ${v.platnost ? `<span class="tag tag-zdroj">📅 ${esc(v.platnost)}</span>` : ''}
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                ${v.vlastni ? `<button type="button" class="btn btn-sm" style="color:#fca5a5;" onclick="smazVlastniVyluku('${esc(v.id)}')">🗑️ Smazat</button>` : ''}
+                ${v.url ? `<a class="btn btn-sm" href="${esc(v.url)}" ${v.interniUrl ? '' : 'target="_blank" rel="noopener noreferrer"'}>${v.interniUrl ? '📋 Otevřít JŘ →' : 'Oficiální oznámení ↗'}</a>` : ''}
+              </div>
+            </div>
+            <h2 class="v-titulek">${esc(v.titulek)}</h2>
+            ${smeryHtml}
+            ${linkyHtml}
+            ${zastHtml}
+            ${v.popis ? `<div class="v-popis">${esc(v.popis)}</div>` : ''}
+            <div class="v-paticka">
+              <span>Kraj: <strong>${esc(v.kraj || 'ČR')}</strong></span>
+              <span>${v.datum ? `Publikováno: ${esc(v.datum)}` : ''}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function otevriModalVyluky() {
+      document.getElementById('modal-vyluka').classList.add('open');
+      document.getElementById('f-zprava').textContent = '';
+      document.getElementById('f-zastavka').focus();
+    }
+
+    function zavriModalVyluky() {
+      document.getElementById('modal-vyluka').classList.remove('open');
+    }
+
+    function napovedaZast(inpId, sugId) {
+      clearTimeout(VYL.sugTimer);
+      const q = (document.getElementById(inpId).value || '').trim();
+      const box = document.getElementById(sugId);
+      if (q.length < 2) { box.classList.remove('open'); return; }
+      VYL.sugTimer = setTimeout(async () => {
+        try {
+          const data = await fetch(`/api/suggest-mista?q=${encodeURIComponent(q)}`).then(r => r.json());
+          const items = Array.isArray(data) ? data : ((data && data.mista) || []);
+          if (!items.length) { box.classList.remove('open'); return; }
+          box.innerHTML = items.slice(0, 8).map(m =>
+            `<div class="sug-item" onclick="vyberSug('${inpId}','${sugId}','${esc(m.nazev)}')">📍 ${esc(m.nazev)} <span style="color:var(--muted);font-size:0.74rem;">(${m.pocetLinek} linek)</span></div>`
+          ).join('');
+          box.classList.add('open');
+        } catch {}
+      }, 150);
+    }
+
+    function vyberSug(inpId, sugId, val) {
+      document.getElementById(inpId).value = val;
+      document.getElementById(sugId).classList.remove('open');
+    }
+
+    async function ulozVlastniVyluku() {
+      const btn = document.getElementById('btn-ulozit-vyluku');
+      const msg = document.getElementById('f-zprava');
+      const pin = (document.getElementById('f-pin').value || '').trim();
+      const payload = {
+        zastavka: document.getElementById('f-zastavka').value.trim(),
+        smer: document.getElementById('f-smer').value.trim(),
+        typ: document.getElementById('f-typ').value,
+        kraj: document.getElementById('f-kraj').value,
+        linky: document.getElementById('f-linky').value.trim(),
+        platnost: document.getElementById('f-platnost').value.trim(),
+        detailSmeru: document.getElementById('f-detail-smeru').value.trim(),
+        popis: document.getElementById('f-popis').value.trim()
+      };
+      if (!pin) {
+        msg.style.color = '#fca5a5';
+        msg.textContent = 'Zadejte administrátorský PIN.';
+        return;
+      }
+      btn.disabled = true;
+      msg.style.color = '#cbd5e1';
+      msg.textContent = 'Ukládám…';
+      try {
+        const res = await fetch('/api/pridejVlastniVylukuServer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ args: [pin, payload] })
+        }).then(r => r.json());
+        btn.disabled = false;
+        if (!res || !res.ok) {
+          msg.style.color = '#fca5a5';
+          msg.textContent = (res && res.error) || 'Nepodařilo se uložit výluku.';
+          return;
+        }
+        document.getElementById('f-zastavka').value = '';
+        document.getElementById('f-smer').value = '';
+        document.getElementById('f-linky').value = '';
+        document.getElementById('f-detail-smeru').value = '';
+        document.getElementById('f-popis').value = '';
+        zavriModalVyluky();
+        await nactiData(false);
+      } catch (err) {
+        btn.disabled = false;
+        msg.style.color = '#fca5a5';
+        msg.textContent = 'Chyba: ' + err.message;
+      }
+    }
+
+    async function smazVlastniVyluku(id) {
+      const pin = window.prompt('Zadejte administrátorský PIN pro smazání vlastní výluky:');
+      if (!pin) return;
+      try {
+        const res = await fetch('/api/smazVlastniVylukuServer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ args: [pin.trim(), id] })
+        }).then(r => r.json());
+        if (!res || !res.ok) {
+          alert((res && res.error) || 'Nepodařilo se smazat.');
+          return;
+        }
+        await nactiData(false);
+      } catch (err) {
+        alert('Chyba: ' + err.message);
+      }
+    }
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.field')) {
+        document.querySelectorAll('.sug-list.open').forEach(el => el.classList.remove('open'));
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const p = new URLSearchParams(location.search);
+      if (p.get('q')) document.getElementById('inp-hledat').value = p.get('q');
+      if (p.get('zdroj')) vyberZdroj(p.get('zdroj'));
+      nactiData(false);
+      setInterval(() => nactiData(false), 60000);
+    });
+  </script>
+</body>
+</html>

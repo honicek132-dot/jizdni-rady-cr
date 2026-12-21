@@ -1,0 +1,23 @@
+{
+  "name": "projekt-jizdni-rady",
+  "version": "2.0.0",
+  "description": "Portál vývěsných jízdních řádů ČR (IDOS, DSZO, Správa železnic) + Google Apps Script",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node --use-system-ca src/server.js",
+    "start:cloud": "node src/server.js",
+    "build:cloud": "node src/build_cloud_bundle.js",
+    "sync": "node --use-system-ca src/sync.js",
+    "gas:status": "clasp status",
+    "gas:push": "node -e \"const fs=require('fs');fs.copyFileSync('public/Index.html','apps-script/Index.html');fs.copyFileSync('public/Admin.html','apps-script/Admin.html');\" && clasp push --force"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@google/clasp": "^3.4.1"
+  }
+}
